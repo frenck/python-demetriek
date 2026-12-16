@@ -1,9 +1,25 @@
 """Asynchronous Python client for LaMetric TIME devices."""
 
+import json
+
+import pytest
 from aioresponses import aioresponses
 from yarl import URL
 
-from demetriek import Chart, Goal, GoalData, LaMetricDevice, Simple
+from demetriek import (
+    App,
+    AppWidget,
+    Chart,
+    Goal,
+    GoalData,
+    LaMetricDevice,
+    Simple,
+    Widget,
+    step_rotation,
+    visible_widget,
+    widgets_in_rotation_order,
+    with_visible_widget,
+)
 
 from .conftest import DEVICE_URL, load_fixture, request_json
 
@@ -196,3 +212,87 @@ async def test_update_widget(responses: aioresponses, device: LaMetricDevice) ->
             {"chartData": [1, 3, 5, 7, 5, 3, 1]},
         ]
     }
+
+
+def _apps() -> dict[str, App]:
+    """Return the installed apps of the fixture, the clock on screen."""
+    return {
+        package: App.from_dict(app)
+        for package, app in json.loads(load_fixture("apps.json")).items()
+    }
+
+
+CLOCK = AppWidget("com.lametric.clock", "1_com.lametric.clock")
+WEATHER = AppWidget("com.lametric.weather", "2_com.lametric.weather")
+TIMER = AppWidget("com.lametric.countdown", "6_com.lametric.countdown")
+
+
+def test_widgets_in_rotation_order() -> None:
+    """Test the widgets in rotation order, several of one app included."""
+    apps = _apps()
+    apps["com.lametric.clock"].widgets["7_com.lametric.clock"] = Widget(
+        index=6, package="com.lametric.clock", visible=False
+    )
+    apps["com.lametric.weather"].widgets["2_com.lametric.weather"].index = 9
+
+    assert widgets_in_rotation_order(apps) == [
+        CLOCK,
+        AppWidget("com.lametric.custommessage", "3_com.lametric.custommessage"),
+        AppWidget("com.lametric.radio", "4_com.lametric.radio"),
+        AppWidget("com.lametric.stopwatch", "5_com.lametric.stopwatch"),
+        TIMER,
+        AppWidget("com.lametric.clock", "7_com.lametric.clock"),
+        WEATHER,
+    ]
+
+
+def test_visible_widget() -> None:
+    """Test finding the widget on screen."""
+    apps = _apps()
+    assert visible_widget(apps) == CLOCK
+
+    apps["com.lametric.clock"].widgets["1_com.lametric.clock"].visible = False
+    assert visible_widget(apps) is None
+
+
+@pytest.mark.parametrize(
+    ("step", "expected"),
+    [(1, WEATHER), (-1, TIMER), (6, CLOCK)],
+    ids=["next", "previous_wraps", "full_round"],
+)
+def test_step_rotation(step: int, expected: AppWidget) -> None:
+    """Test working out the widget the device switches to."""
+    assert step_rotation(_apps(), step) == expected
+
+
+def test_step_rotation_nothing_visible() -> None:
+    """Test no step is known while no widget is on screen."""
+    apps = _apps()
+    apps["com.lametric.clock"].widgets["1_com.lametric.clock"].visible = False
+
+    assert step_rotation(apps, 1) is None
+
+
+def test_with_visible_widget() -> None:
+    """Test a copy of the apps with another widget on screen."""
+    apps = _apps()
+
+    switched = with_visible_widget(apps, WEATHER)
+
+    assert visible_widget(switched) == WEATHER
+    assert switched["com.lametric.weather"].widgets["2_com.lametric.weather"].visible
+    assert not switched["com.lametric.clock"].widgets["1_com.lametric.clock"].visible
+    # The original is left as it was.
+    assert visible_widget(apps) == CLOCK
+
+
+def test_widget_title() -> None:
+    """Test the name of a widget, and a widget without one."""
+    widget = _apps()["com.lametric.clock"].widgets["1_com.lametric.clock"]
+    assert widget.title == "Clock"
+
+    widget.settings = {"_title": "An other Clock"}
+    assert widget.title == "An other Clock"
+
+    widget.settings = {}
+    assert widget.title is None

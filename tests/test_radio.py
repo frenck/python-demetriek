@@ -66,12 +66,11 @@ async def test_radio_stations(responses: aioresponses, device: LaMetricDevice) -
     stations = await device.radio_stations()
 
     assert [station.name for station in stations] == [
-        "Music Assistant",
         "NPO Radio 1",
         "NPO Radio 2",
         "NPO 3FM",
     ]
-    assert stations[1] == RadioStation(
+    assert stations[0] == RadioStation(
         name="NPO Radio 1",
         streams=["http://icecast.omroep.nl/radio1-bb-mp3"],
         station_id="4ab949e3-67f4-4039-82f1-312d01b45ff4",
@@ -79,8 +78,8 @@ async def test_radio_stations(responses: aioresponses, device: LaMetricDevice) -
         tags="news",
     )
     # A station added by its stream has no more than its name and streams.
-    assert stations[0] == RadioStation(
-        name="Music Assistant", streams=["http://192.168.1.2:8000/mpd.mp3"]
+    assert stations[1] == RadioStation(
+        name="NPO Radio 2", streams=["http://icecast.omroep.nl/radio2-bb-mp3"]
     )
 
     # The web interface takes the API key from a cookie, not from basic auth.

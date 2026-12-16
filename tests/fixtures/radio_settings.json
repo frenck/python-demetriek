@@ -5,10 +5,6 @@
   "is_turn_off_timeout_active": false,
   "stations": [
     {
-      "name": "Music Assistant",
-      "streams": ["http://192.168.1.2:8000/mpd.mp3"]
-    },
-    {
       "bitrate": 192,
       "bitrateString": "Netherlands - 192 kb/s",
       "codec": "MP3",

@@ -1,0 +1,31 @@
+{
+  "actions": {
+    "radio.next": {},
+    "radio.play": {},
+    "radio.play.at": {
+      "idx": {
+        "data_type": "int",
+        "name": "idx",
+        "required": false
+      }
+    },
+    "radio.prev": {},
+    "radio.state": {},
+    "radio.stop": {}
+  },
+  "package": "com.lametric.radio",
+  "title": "Radio",
+  "triggers": {},
+  "vendor": "LaMetric",
+  "version": "1.4.33",
+  "version_code": "87",
+  "widgets": {
+    "4_com.lametric.radio": {
+      "index": 2,
+      "package": "com.lametric.radio",
+      "settings": {
+        "_title": "Radio"
+      }
+    }
+  }
+}

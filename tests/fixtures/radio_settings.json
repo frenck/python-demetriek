@@ -1,0 +1,46 @@
+{
+  "_title": "Radio",
+  "default_stations_loaded": true,
+  "is_show_title_and_artist": true,
+  "is_turn_off_timeout_active": false,
+  "stations": [
+    {
+      "name": "Music Assistant",
+      "streams": ["http://192.168.1.2:8000/mpd.mp3"]
+    },
+    {
+      "bitrate": 192,
+      "bitrateString": "Netherlands - 192 kb/s",
+      "codec": "MP3",
+      "countryCode": "NL",
+      "hls": 0,
+      "icon": "https://www.nporadio1.nl/svg/npo_radio1_logo.svg",
+      "id": "4ab949e3-67f4-4039-82f1-312d01b45ff4",
+      "logo": "https://www.nporadio1.nl/svg/npo_radio1_logo.svg",
+      "name": "NPO Radio 1",
+      "streams": ["http://icecast.omroep.nl/radio1-bb-mp3"],
+      "tags": "news",
+      "url": "https://developer.lametric.com/radiodb/api/stations/4ab949e3-67f4-4039-82f1-312d01b45ff4/play.m3u"
+    },
+    {
+      "name": "NPO Radio 2",
+      "streams": ["http://icecast.omroep.nl/radio2-bb-mp3"]
+    },
+    {
+      "bitrate": 192,
+      "bitrateString": "Netherlands - 192 kb/s",
+      "codec": "MP3",
+      "countryCode": "NL",
+      "hls": 0,
+      "icon": "https://www.npo3fm.nl/apple-touch-icon.png",
+      "id": "0c62b9d7-8de0-4693-9842-6bf9b50229d3",
+      "logo": "https://www.npo3fm.nl/apple-touch-icon.png",
+      "name": "NPO 3FM",
+      "streams": ["https://icecast.omroep.nl/3fm-bb-mp3"],
+      "tags": "pop",
+      "url": "https://developer.lametric.com/radiodb/api/stations/0c62b9d7-8de0-4693-9842-6bf9b50229d3/play.m3u"
+    }
+  ],
+  "turn_off_timeout": 900,
+  "version": 3
+}

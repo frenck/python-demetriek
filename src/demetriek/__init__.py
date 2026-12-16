@@ -64,9 +64,9 @@ from .models import (
     User,
     Widget,
     Wifi,
-    step_rotation,
+    step_widget,
     visible_widget,
-    widgets_in_rotation_order,
+    widgets_in_order,
     with_visible_widget,
 )
 from .stream import LaMetricStream, StreamArea, build_lmsp_packet
@@ -134,8 +134,8 @@ __all__ = [
     "Wifi",
     "WifiMode",
     "build_lmsp_packet",
-    "step_rotation",
+    "step_widget",
     "visible_widget",
-    "widgets_in_rotation_order",
+    "widgets_in_order",
     "with_visible_widget",
 ]

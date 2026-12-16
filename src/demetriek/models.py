@@ -294,8 +294,8 @@ class AppWidget(NamedTuple):
     widget_id: str
 
 
-def widgets_in_rotation_order(apps: Mapping[str, App]) -> list[AppWidget]:
-    """Return the widgets of the apps, in the order the device rotates them.
+def widgets_in_order(apps: Mapping[str, App]) -> list[AppWidget]:
+    """Return the widgets of the apps, in the order set in the LaMetric app.
 
     Args:
     ----
@@ -303,7 +303,7 @@ def widgets_in_rotation_order(apps: Mapping[str, App]) -> list[AppWidget]:
 
     Returns:
     -------
-        The widgets, in rotation order.
+        The widgets, in order.
 
     """
     return [
@@ -335,17 +335,17 @@ def visible_widget(apps: Mapping[str, App]) -> AppWidget | None:
     return None
 
 
-def step_rotation(apps: Mapping[str, App], step: int) -> AppWidget | None:
+def step_widget(apps: Mapping[str, App], step: int) -> AppWidget | None:
     """Return the widget the device moves to when switching to another one.
 
     The device does not say which widget it switched to; it follows the
-    rotation. Use 1 for `LaMetricDevice.app_next()` and -1 for
+    order of the widgets. Use 1 for `LaMetricDevice.app_next()` and -1 for
     `LaMetricDevice.app_previous()`.
 
     Args:
     ----
         apps: The installed apps, as reported by `LaMetricDevice.apps()`.
-        step: The number of places to move through the rotation.
+        step: The number of places to move in the order.
 
     Returns:
     -------
@@ -354,8 +354,8 @@ def step_rotation(apps: Mapping[str, App], step: int) -> AppWidget | None:
     """
     if (visible := visible_widget(apps)) is None:
         return None
-    rotation = widgets_in_rotation_order(apps)
-    return rotation[(rotation.index(visible) + step) % len(rotation)]
+    order = widgets_in_order(apps)
+    return order[(order.index(visible) + step) % len(order)]
 
 
 def with_visible_widget(apps: Mapping[str, App], widget: AppWidget) -> dict[str, App]:

@@ -279,6 +279,20 @@ class App(DataClassORJSONMixin):
 
 
 @dataclass(kw_only=True)
+class RadioStation(DataClassORJSONMixin):
+    """Object holding a radio station on an LaMetric device."""
+
+    name: str
+    streams: list[str]
+
+    # Only for stations picked from the station list of LaMetric, not for
+    # ones added by their stream.
+    station_id: str | None = field(default=None, metadata=field_options(alias="id"))
+    logo: str | None = None
+    tags: str | None = None
+
+
+@dataclass(kw_only=True)
 class Chart(DataClassORJSONMixin):
     """Object holding the chart frame of an LaMetric notification."""
 

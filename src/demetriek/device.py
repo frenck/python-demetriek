@@ -45,6 +45,7 @@ from .models import (
     Display,
     Goal,
     Notification,
+    RadioStation,
     Simple,
     Stream,
     StreamFadingPixels,
@@ -86,6 +87,10 @@ def _can_retry(retry_state: RetryCallState) -> bool:
     )
 
 
+# The radio app, which every LaMetric TIME has.
+_RADIO = "com.lametric.radio"
+
+
 @dataclass
 class LaMetricDevice:
     """Main class for handling connections with the LaMetric device."""
@@ -109,6 +114,7 @@ class LaMetricDevice:
         *,
         method: str = hdrs.METH_GET,
         data: dict[str, Any] | None = None,
+        web: bool = False,
     ) -> Any:
         """Handle a request to a LaMetric device.
 
@@ -120,6 +126,9 @@ class LaMetricDevice:
             uri: Request URI, for example `/api/v2/device`.
             method: HTTP method to use for the request, for example "GET" or "POST".
             data: Dictionary of data to send to the LaMetric device.
+            web: Talk to the web interface of the device, which LaMetric does
+                not document, instead of its API. Devices from 2022 onward
+                have it, an LM 37X8 TIME does not.
 
         Returns:
         -------
@@ -136,7 +145,17 @@ class LaMetricDevice:
             LaMetricError: Received an unexpected response from the LaMetric device.
 
         """
-        url = URL.build(scheme="https", host=self.host, port=4343, path=uri)
+        url = URL.build(
+            scheme="https", host=self.host, port=None if web else 4343, path=uri
+        )
+
+        headers = {"Accept": "application/json"}
+        auth = None
+        if web:
+            # The web interface takes the key from a cookie, not from basic auth.
+            headers["Cookie"] = f"no-auth-challenge=1; authorization={self.api_key}:"
+        else:
+            auth = BasicAuth("dev", self.api_key)
 
         if self.session is None:
             self.session = aiohttp.ClientSession()
@@ -147,8 +166,8 @@ class LaMetricDevice:
                 response = await self.session.request(
                     method,
                     url,
-                    auth=BasicAuth("dev", self.api_key),
-                    headers={"Accept": "application/json"},
+                    auth=auth,
+                    headers=headers,
                     json=data,
                     ssl=False,
                 )
@@ -177,8 +196,9 @@ class LaMetricDevice:
                 )
                 raise LaMetricError(msg)
 
+            # Unlike the API, the web interface does not mark its JSON as such.
             content_type = response.headers.get("Content-Type", "")
-            if "application/json" not in content_type:
+            if not web and "application/json" not in content_type:
                 msg = (
                     f"The LaMetric device at {self.host} answered with"
                     f" {content_type!r}, instead of JSON"
@@ -186,7 +206,7 @@ class LaMetricDevice:
                 raise LaMetricError(msg)
 
             try:
-                return await response.json()
+                return await response.json(content_type=None)
             except ValueError as exception:
                 msg = f"The LaMetric device at {self.host} answered with invalid JSON"
                 raise LaMetricError(msg) from exception
@@ -594,6 +614,72 @@ class LaMetricDevice:
         App order is controlled by the user via LaMetric Time app.
         """
         await self._request("/api/v2/device/apps/prev", method=hdrs.METH_PUT)
+
+    async def radio_play(self, *, station: int | None = None) -> None:
+        """Play the radio on LaMetric Time.
+
+        The device does not report its stations, nor which one plays.
+
+        Args:
+        ----
+            station: Position of the station to play, from 0, in the order
+                set in the LaMetric app. Left out, the radio plays the
+                station it played last.
+
+        """
+        if station is None:
+            await self._radio_action("radio.play")
+        else:
+            await self._radio_action("radio.play.at", params={"idx": station})
+
+    async def radio_stop(self) -> None:
+        """Stop the radio on LaMetric Time."""
+        await self._radio_action("radio.stop")
+
+    async def radio_next(self) -> None:
+        """Switch the radio on LaMetric Time to the next station."""
+        await self._radio_action("radio.next")
+
+    async def radio_previous(self) -> None:
+        """Switch the radio on LaMetric Time to the previous station."""
+        await self._radio_action("radio.prev")
+
+    async def radio_stations(self) -> list[RadioStation]:
+        """Get the radio stations set in the LaMetric app.
+
+        This talks to the web interface of the device, which LaMetric does not
+        document. Devices from 2022 onward have it, an LM 37X8 TIME does not.
+
+        Returns
+        -------
+            The stations, in order: the position of a station is what
+            `radio_play()` takes.
+
+        """
+        widget_id = await self._radio_widget_id()
+        response = await self._request(
+            f"/api/v1/apps/{_RADIO}/{widget_id}/settings", web=True
+        )
+        return [
+            self._parse(RadioStation, station)
+            for station in response.get("stations", [])
+        ]
+
+    async def _radio_action(
+        self, action: str, params: dict[str, Any] | None = None
+    ) -> None:
+        """Run an action of the radio app, on its first widget."""
+        await self.app_action(
+            package=_RADIO,
+            widget_id=await self._radio_widget_id(),
+            action=action,
+            params=params,
+        )
+
+    async def _radio_widget_id(self) -> str:
+        """Return the ID of the first widget of the radio app."""
+        radio = await self.app(package=_RADIO)
+        return next(iter(radio.widgets))
 
     async def notify(
         self,

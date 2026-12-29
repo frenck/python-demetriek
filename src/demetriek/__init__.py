@@ -32,6 +32,7 @@ from .models import (
     API,
     App,
     AppParameter,
+    AppWidget,
     Audio,
     AuthChallenge,
     Bluetooth,
@@ -63,6 +64,10 @@ from .models import (
     User,
     Widget,
     Wifi,
+    step_widget,
+    visible_widget,
+    widgets_in_order,
+    with_visible_widget,
 )
 from .stream import LaMetricStream, StreamArea, build_lmsp_packet
 
@@ -71,6 +76,7 @@ __all__ = [
     "AlarmSound",
     "App",
     "AppParameter",
+    "AppWidget",
     "Audio",
     "AuthChallenge",
     "Bluetooth",
@@ -128,4 +134,8 @@ __all__ = [
     "Wifi",
     "WifiMode",
     "build_lmsp_packet",
+    "step_widget",
+    "visible_widget",
+    "widgets_in_order",
+    "with_visible_widget",
 ]

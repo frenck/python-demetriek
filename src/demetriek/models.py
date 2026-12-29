@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time
 from ipaddress import IPv4Address
-from typing import Any
+from typing import Any, NamedTuple
 
 from awesomeversion import AwesomeVersion
 from mashumaro import field_options
@@ -258,6 +259,14 @@ class Widget(DataClassORJSONMixin):
     # Only reported when listing all apps.
     visible: bool | None = None
 
+    @property
+    def title(self) -> str | None:
+        """Return the name of the widget, as given in the LaMetric app.
+
+        None when the device does not report one.
+        """
+        return self.settings.get("_title")
+
 
 @dataclass(kw_only=True)
 class App(DataClassORJSONMixin):
@@ -276,6 +285,108 @@ class App(DataClassORJSONMixin):
 
     # Keyed by widget ID.
     widgets: dict[str, Widget] = field(default_factory=dict)
+
+
+class AppWidget(NamedTuple):
+    """Reference to a widget of an app on an LaMetric device."""
+
+    package: str
+    widget_id: str
+
+
+def widgets_in_order(apps: Mapping[str, App]) -> list[AppWidget]:
+    """Return the widgets of the apps, in the order set in the LaMetric app.
+
+    Args:
+    ----
+        apps: The installed apps, as reported by `LaMetricDevice.apps()`.
+
+    Returns:
+    -------
+        The widgets, in order.
+
+    """
+    return [
+        widget
+        for _, widget in sorted(
+            (widget.index, AppWidget(package, widget_id))
+            for package, app in apps.items()
+            for widget_id, widget in app.widgets.items()
+        )
+    ]
+
+
+def visible_widget(apps: Mapping[str, App]) -> AppWidget | None:
+    """Return the widget on screen.
+
+    Args:
+    ----
+        apps: The installed apps, as reported by `LaMetricDevice.apps()`.
+
+    Returns:
+    -------
+        The widget on screen, None when no widget is.
+
+    """
+    for package, app in apps.items():
+        for widget_id, widget in app.widgets.items():
+            if widget.visible:
+                return AppWidget(package, widget_id)
+    return None
+
+
+def step_widget(apps: Mapping[str, App], step: int) -> AppWidget | None:
+    """Return the widget the device moves to when switching to another one.
+
+    The device does not say which widget it switched to; it follows the
+    order of the widgets. Use 1 for `LaMetricDevice.app_next()` and -1 for
+    `LaMetricDevice.app_previous()`.
+
+    Args:
+    ----
+        apps: The installed apps, as reported by `LaMetricDevice.apps()`.
+        step: The number of places to move in the order.
+
+    Returns:
+    -------
+        The widget moved to, or None when no widget is on screen.
+
+    """
+    if (visible := visible_widget(apps)) is None:
+        return None
+    order = widgets_in_order(apps)
+    return order[(order.index(visible) + step) % len(order)]
+
+
+def with_visible_widget(apps: Mapping[str, App], widget: AppWidget) -> dict[str, App]:
+    """Return a copy of the apps, with the given widget on screen.
+
+    For example to show a switch right away, without fetching the apps
+    from the device again.
+
+    Args:
+    ----
+        apps: The installed apps, as reported by `LaMetricDevice.apps()`.
+        widget: The widget on screen.
+
+    Returns:
+    -------
+        The apps, with only the given widget visible.
+
+    """
+    return {
+        app_package: replace(
+            app,
+            widgets={
+                app_widget_id: replace(
+                    app_widget,
+                    visible=AppWidget(app_package, app_widget_id) == widget,
+                )
+                for app_widget_id, app_widget in app.widgets.items()
+            },
+        )
+        for app_package, app in apps.items()
+    }
 
 
 @dataclass(kw_only=True)
